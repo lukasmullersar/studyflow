@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>StudyFlow</title>
+<link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#0b1020"><link rel="icon" href="/icon-192.png">
+<style>
+:root{--bg:#0b1020;--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.1);--tx:#eef2ff;--mut:#97a3c4;--a:#7c83ff;--a2:#c084fc;--ok:#34d399;--bad:#fb7185}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--tx);min-height:100vh;padding-bottom:90px;
+ background:radial-gradient(900px 500px at 15% -10%,#2a2f6b,transparent 60%),radial-gradient(800px 500px at 100% 0,#4a1d6b,transparent 55%),var(--bg) fixed}
+main{max-width:560px;margin:auto;padding:18px 16px}
+h1{font-size:24px;margin:2px 0 14px;background:linear-gradient(90deg,var(--a),var(--a2));-webkit-background-clip:text;background-clip:text;color:transparent}
+h3{margin:0 0 10px;font-size:16px}
+.card{background:var(--card);border:1px solid var(--line);backdrop-filter:blur(14px);border-radius:20px;padding:16px;margin-bottom:14px}
+.mut{color:var(--mut);font-size:13px}
+input,select,textarea{width:100%;padding:12px;margin:4px 0;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--tx);font:inherit;outline:none;transition:.2s}
+input:focus,select:focus,textarea:focus{border-color:var(--a)}
+option{background:#151a33}
+button{font:inherit;cursor:pointer;transition:transform .15s,opacity .2s}button:active{transform:scale(.96)}
+.b{width:100%;padding:12px;margin:4px 0;border:0;border-radius:12px;font-weight:600;color:#fff;background:linear-gradient(135deg,var(--a),var(--a2))}
+.b.g{background:rgba(255,255,255,.1)}.b.ok{background:var(--ok);color:#052e1f}.b.bad{background:var(--bad)}
+.x{border:0;border-radius:8px;padding:5px 10px;background:var(--bad);color:#fff}.x.ok{background:var(--ok);color:#052e1f}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+.item{padding:10px 0;border-bottom:1px solid var(--line);font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.item:last-child{border:0}
+/* nav */
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:2px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:rgba(11,16,32,.85);backdrop-filter:blur(18px);border-top:1px solid var(--line);z-index:10}
+nav button{flex:1;border:0;background:none;color:var(--mut);padding:6px 0;border-radius:12px;font-size:11px}
+nav button span{display:block;font-size:20px}nav button.on{color:#fff;background:rgba(124,131,255,.22)}
+.tab{display:none}.tab.on{display:block;animation:in .35s ease}
+@keyframes in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+/* timer */
+.chip{text-align:center;color:var(--mut);font-size:13px;margin-bottom:6px}
+.rw{position:relative;width:240px;height:240px;margin:auto}
+.rw svg{transform:rotate(-90deg);width:100%;height:100%}
+.rw circle{fill:none;stroke-width:10;stroke-linecap:round}.rw .bg{stroke:rgba(255,255,255,.08)}
+.rw .fg{stroke:url(#gr);stroke-dasharray:565.5;transition:stroke-dashoffset .5s linear}
+.clock{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:54px;font-weight:700;font-variant-numeric:tabular-nums}
+ul.st{padding-left:18px;margin:12px 0 4px;color:var(--mut);font-size:14px}
+summary{cursor:pointer;font-weight:600}
+/* calendar */
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}
+.day{padding:8px 0;border-radius:10px;background:rgba(255,255,255,.04);cursor:pointer;font-size:13px}
+.day.has{background:linear-gradient(135deg,rgba(124,131,255,.6),rgba(192,132,252,.6))}.day.sel{outline:2px solid var(--ok)}
+/* alarm */
+#alarm{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:30px;text-align:center;background:linear-gradient(160deg,#4338ca,#9333ea)}
+#alarm.on{display:flex;animation:in .3s}
+#alarm .bell{font-size:90px;animation:ring .5s infinite alternate}
+@keyframes ring{from{transform:rotate(-18deg)}to{transform:rotate(18deg)}}
+#alarm h2{margin:0;font-size:28px}#alarm button{max-width:320px}
+</style></head><body>
+<div id="alarm"><div class="bell">🔔</div><h2 id="at"></h2><p id="am"></p>
+  <button class="b" style="background:#fff;color:#4338ca" onclick="stopAlarm()">Stop alarm</button>
+  <button class="b g" onclick="stopAlarm();start()">Stop &amp; start next</button></div>
+<main>
+<h1>StudyFlow</h1>
+<section class="tab on" id="timer">
+  <div class="card">
+    <div class="chip" id="mode"></div>
+    <div class="rw"><svg viewBox="0 0 200 200"><defs><linearGradient id="gr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c83ff"/><stop offset="1" stop-color="#c084fc"/></linearGradient></defs><circle class="bg" cx="100" cy="100" r="90"/><circle class="fg" id="pr" cx="100" cy="100" r="90"/></svg><div class="clock" id="clock">25:00</div></div>
+    <div class="row" style="margin-top:12px"><button class="b" id="tg" onclick="toggle()">▶ Start</button><button class="b g" onclick="reset()">↺ Reset</button></div>
+    <ul class="st" id="steps"></ul>
+    <button class="b g" onclick="lazy()">😴 Lazy today? Just 5 minutes</button>
+  </div>
+  <div class="card"><h3>📖 Studying now</h3>
+    <select id="subj" onchange="fillTopics()"></select><select id="topic"></select>
+    <div class="row"><input id="mmin" type="number" placeholder="Minutes"><input id="mnote" placeholder="Notes"></div>
+    <button class="b g" onclick="save(+$('#mmin').value,$('#mnote').value).then(()=>{$('#mmin').value=$('#mnote').value=''})">+ Add manual log</button>
+  </div>
+  <div class="card" id="stats"></div>
+  <details class="card"><summary>⚙ Timer settings</summary><div class="row">
+    <label class="mut">Focus<input id="fm" type="number" value="25" onchange="cfg()"></label>
+    <label class="mut">Break<input id="bm" type="number" value="5" onchange="cfg()"></label>
+    <label class="mut">Long<input id="lm" type="number" value="15" onchange="cfg()"></label></div></details>
+</section>
+<section class="tab" id="cal">
+  <div class="card"><div class="row" style="align-items:center"><button class="b g" onclick="cm.setMonth(cm.getMonth()-1);cal()">◀</button><h3 id="mt" style="text-align:center;margin:0"></h3><button class="b g" onclick="cm.setMonth(cm.getMonth()+1);cal()">▶</button></div><div class="grid" id="grid" style="margin-top:10px"></div></div>
+  <div class="card" id="dayl"></div>
+  <div class="card"><h3>🔁 Revise today (1·3·7 day rule)</h3><div id="due"></div></div>
+</section>
+<section class="tab" id="test">
+  <div class="card"><h3>🧪 Test yourself</h3>
+    <p class="mut">Topic is the one chosen on the Timer tab. Close the book, solve, then enter your result.</p>
+    <div class="row"><input id="tt" type="number" placeholder="Tried"><input id="tc" type="number" placeholder="Correct"></div>
+    <button class="b" onclick="saveTest()">Save result</button><p class="mut">Below 70% adds a Revise to-do.</p></div>
+  <div class="card"><h3>🤖 AI practice questions</h3>
+    <div class="row"><select id="qn"><option>3</option><option selected>5</option><option>10</option></select><select id="qd"><option>easy</option><option selected>medium</option><option>hard</option></select></div>
+    <button class="b" id="qg" onclick="gen()">Generate questions</button><div id="qs"></div></div>
+  <div class="card"><h3>Topic scores</h3><div id="tlist"></div></div>
+</section>
+<section class="tab" id="notes">
+  <div class="card"><h3>📝 Mistakes, doubts & to-do</h3>
+    <select id="ntype"><option value="mistake">❌ Mistake</option><option value="doubt">❓ Doubt</option><option value="todo">✅ To-do for tomorrow</option></select>
+    <textarea id="ntext" rows="2" placeholder="Write it here..."></textarea><button class="b" onclick="addNote()">Save</button></div>
+  <div class="card"><select id="nf" onchange="renderNotes()"><option value="">Show all</option><option value="mistake">Mistakes</option><option value="doubt">Doubts</option><option value="todo">To-do</option></select><div id="nlist"></div></div>
+</section>
+<section class="tab" id="adm"><div id="admin"></div></section>
+</main>
+<nav>
+  <button class="on" data-t="timer"><span>⏱</span>Timer</button><button data-t="cal"><span>📅</span>Calendar</button>
+  <button data-t="test"><span>🧪</span>Test</button><button data-t="notes"><span>📝</span>Notes</button><button data-t="adm"><span>🛠</span>Admin</button>
+</nav>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const today=()=>new Date().toLocaleDateString('en-CA');
+const addDays=(s,n)=>{const d=new Date(s+'T00:00');d.setDate(d.getDate()+n);return d.toLocaleDateString('en-CA')};
+const arr=x=>Array.isArray(x)?x:[];
+async function api(u,o={}){try{const r=await fetch('/api'+u,{headers:{'Content-Type':'application/json','x-admin':localStorage.admin||''},...o});return await r.json()}catch(e){return{error:'Server not reachable'}}}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button,.tab').forEach(e=>e.classList.remove('on'));b.classList.add('on');$('#'+b.dataset.t).classList.add('on');scrollTo(0,0)});
+
+// ---------- Timer ----------
+const BLOCK=['Recall formulas & identities (5 min)','Solve 3–5 textbook questions (15 min)','Check answers, mark mistakes (5 min)'];
+const PLAN=[BLOCK,BLOCK,BLOCK,["Revise today's concepts (5 min)",'Solve WITHOUT solutions (10 min)','Redo wrong questions (5 min)','Write doubts + topics for tomorrow (5 min)']];
+let focus=25,brk=5,lng=15,mode='focus',left=1500,total=1500,end=0,tm=null,pomo=0,ctx=null,wl=null;
+const dur=()=>(mode=='focus'?focus:mode=='brk'?brk:lng)*60;
+function cfg(){focus=+$('#fm').value||25;brk=+$('#bm').value||5;lng=+$('#lm').value||15;if(!tm){left=total=dur();draw()}}
+function draw(){
+  const m=String(Math.floor(left/60)).padStart(2,'0'),s=String(left%60).padStart(2,'0');
+  $('#clock').textContent=m+':'+s;document.title=m+':'+s+' · StudyFlow';
+  $('#pr').style.strokeDashoffset=565.5*(1-left/total);
+  $('#mode').textContent=mode=='focus'?`Pomodoro ${pomo+1} of 4`:mode=='brk'?'Short break ☕':'Long break 🌿';
+  $('#steps').innerHTML=mode=='focus'?PLAN[pomo].map(x=>`<li>${x}</li>`).join(''):'<li>Step away from the screen</li>';
+}
+const toggle=()=>tm?pause():start();
+async function wake(){try{wl=await navigator.wakeLock.request('screen')}catch(e){}}
+function start(){
+  if(tm)return;ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();ctx.resume();
+  end=Date.now()+left*1000;tm=setInterval(tick,500);$('#tg').textContent='⏸ Pause';wake();
+  if('Notification' in window&&Notification.permission=='default')Notification.requestPermission();
+}
+function pause(){clearInterval(tm);tm=null;$('#tg').textContent='▶ Start';try{wl&&wl.release()}catch(e){}}
+function reset(){pause();left=total=dur();draw()}
+function lazy(){$('#fm').value=5;cfg();reset();start()}
+async function tick(){
+  left=Math.max(0,Math.round((end-Date.now())/1000));draw();if(left>0)return;
+  pause();let t,m;
+  if(mode=='focus'){await save(focus,'Pomodoro '+(pomo+1),true);pomo++;
+    if(pomo>=4){pomo=0;mode='long';t='All 4 sessions done! 🎉';m='Time for a long break.'}else{mode='brk';t='Study time completed ✅';m='Take a short break.'}}
+  else{mode='focus';t='Break is over ⏰';m='Back to studying!'}
+  left=total=dur();draw();alarm(t,m);
+}
+// ---------- Alarm ----------
+let alt=null;
+function alarm(t,m){
+  $('#at').textContent=t;$('#am').textContent=m;$('#alarm').classList.add('on');
+  const ring=()=>{try{[0,.25].forEach(d=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='square';o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(ctx.destination);o.start(ctx.currentTime+d);o.stop(ctx.currentTime+d+.15)})}catch(e){}navigator.vibrate&&navigator.vibrate([400,150,400])};
+  ring();clearInterval(alt);alt=setInterval(ring,1200);setTimeout(stopAlarm,120000);notify(t+' '+m);
+}
+function stopAlarm(){clearInterval(alt);alt=null;$('#alarm').classList.remove('on');navigator.vibrate&&navigator.vibrate(0)}
+async function notify(msg){try{const r=await navigator.serviceWorker.ready;if(Notification.permission=='granted')r.showNotification('StudyFlow',{body:msg,icon:'/icon-192.png',vibrate:[300,100,300]})}catch(e){}}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js');
+document.addEventListener('visibilitychange',()=>{if(tm){tick();wake()}});
+
+// ---------- Data ----------
+let all=[],subs=[],notes=[],tests=[],settings={},cm=new Date(),sel=today();
+async function load(){
+  [all,subs,notes,tests]=await Promise.all(['/sessions','/subjects','/notes','/tests'].map(async u=>arr(await api(u))));
+  settings=await api('/settings');fillSubs();cal();stats();renderNotes();renderTests();renderAdmin();
+}
+function fillSubs(){const v=$('#subj').value;$('#subj').innerHTML=subs.map(s=>`<option>${esc(s.name)}</option>`).join('');if(v)$('#subj').value=v;fillTopics()}
+function fillTopics(){const v=$('#topic').value,s=subs.find(x=>x.name==$('#subj').value);$('#topic').innerHTML=(s?s.topics:[]).map(t=>`<option>${esc(t)}</option>`).join('');if(s&&s.topics.includes(v))$('#topic').value=v}
+async function save(minutes,notes,silent){
+  if(!minutes||!$('#subj').value){if(!silent)alert('Pick a subject and minutes');return}
+  await api('/sessions',{method:'POST',body:JSON.stringify({subject:$('#subj').value,topic:$('#topic').value,minutes,notes,date:today()})});load();
+}
+// ---------- Stats ----------
+function stats(){
+  const goal=+settings.dailyGoal||120,t=today(),sum=k=>all.filter(s=>s.date==k).reduce((a,s)=>a+s.minutes,0);
+  let streak=0,d=sum(t)?t:addDays(t,-1);while(sum(d)){streak++;d=addDays(d,-1)}
+  const days=[...Array(7)].map((_,i)=>addDays(t,i-6)),vals=days.map(sum),mx=Math.max(goal,...vals),pct=Math.min(100,Math.round(sum(t)/goal*100));
+  $('#stats').innerHTML=`<div class="row"><div><b style="font-size:28px">🔥 ${streak}</b><div class="mut">day streak</div></div><div><b style="font-size:28px">${sum(t)}m</b><div class="mut">today · goal ${goal}m</div></div></div>
+  <div style="background:rgba(255,255,255,.08);border-radius:8px;height:10px;margin:12px 0"><div style="width:${pct}%;height:10px;border-radius:8px;background:linear-gradient(90deg,var(--a),var(--ok));transition:width .6s"></div></div>
+  <div style="display:flex;gap:6px;align-items:flex-end;height:84px">${vals.map((v,i)=>`<div style="flex:1;text-align:center"><div style="height:${Math.round(v/mx*60)}px;background:linear-gradient(var(--a2),var(--a));border-radius:6px 6px 0 0;transition:height .6s"></div><small class="mut">${days[i].slice(8)}</small></div>`).join('')}</div>
+  <div class="mut" style="margin-top:8px">Total: ${(all.reduce((a,s)=>a+s.minutes,0)/60).toFixed(1)} / ${settings.totalGoalHours||200} h</div>`;
+}
+// ---------- Calendar ----------
+function cal(){
+  const y=cm.getFullYear(),m=cm.getMonth(),first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate();
+  $('#mt').textContent=cm.toLocaleString('default',{month:'long',year:'numeric'});
+  let h=['S','M','T','W','T','F','S'].map(d=>`<b class="mut">${d}</b>`).join('')+'<i></i>'.repeat(first);
+  for(let d=1;d<=n;d++){const k=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`,t=all.filter(s=>s.date==k).reduce((a,s)=>a+s.minutes,0);
+    h+=`<div class="day ${t?'has':''} ${k==sel?'sel':''}" onclick="sel='${k}';cal()">${d}<br><small>${t?t+'m':'·'}</small></div>`}
+  $('#grid').innerHTML=h;const ds=all.filter(s=>s.date==sel);
+  $('#dayl').innerHTML=`<h3>${sel} · ${ds.reduce((a,s)=>a+s.minutes,0)} min</h3>`+(ds.map(s=>`<div class="item"><span>${esc(s.subject)} – ${esc(s.topic)}<br><span class="mut">${esc(s.notes)}</span></span><b>${s.minutes}m</b></div>`).join('')||'<p class="mut">Nothing logged.</p>');
+  const seen=new Set(),due=all.filter(s=>[1,3,7].some(k=>addDays(s.date,k)==today())&&!seen.has(s.topic)&&seen.add(s.topic));
+  $('#due').innerHTML=due.map(s=>`<div class="item"><span>${esc(s.subject)} – ${esc(s.topic)}</span><span class="mut">${s.date}</span></div>`).join('')||'<p class="mut">Nothing due today.</p>';
+}
+// ---------- Notes ----------
+async function addNote(){const text=$('#ntext').value.trim();if(!text)return;
+  await api('/notes',{method:'POST',body:JSON.stringify({type:$('#ntype').value,text,subject:$('#subj').value,topic:$('#topic').value,date:today()})});$('#ntext').value='';load()}
+async function togNote(id){await api('/notes/'+id,{method:'PATCH'});load()}
+async function delNote(id){await api('/notes/'+id,{method:'DELETE'});load()}
+function renderNotes(){const f=$('#nf').value,ic={mistake:'❌',doubt:'❓',todo:'✅'};
+  $('#nlist').innerHTML=notes.filter(n=>!f||n.type==f).map(n=>`<div class="item"><span style="${n.done?'text-decoration:line-through;opacity:.5':''}">${ic[n.type]} ${esc(n.text)}<br><span class="mut">${esc(n.subject)} ${n.topic?'· '+esc(n.topic):''} · ${n.date}</span></span>
+  <span><button class="x ok" onclick="togNote('${n._id}')">✓</button> <button class="x" onclick="delNote('${n._id}')">✕</button></span></div>`).join('')||'<p class="mut">Nothing here yet.</p>'}
+// ---------- Tests + AI ----------
+async function saveTest(){const total=+$('#tt').value,correct=+$('#tc').value;
+  if(!total||correct<0||correct>total)return alert('Check the numbers');
+  const o={subject:$('#subj').value,topic:$('#topic').value,total,correct,date:today()};
+  await api('/tests',{method:'POST',body:JSON.stringify(o)});
+  if(correct/total<.7)await api('/notes',{method:'POST',body:JSON.stringify({type:'todo',text:'Revise '+o.topic+' (scored '+correct+'/'+total+')',subject:o.subject,topic:o.topic,date:today()})});
+  $('#tt').value=$('#tc').value='';load()}
+function renderTests(){const by={};tests.forEach(t=>{const k=t.subject+' – '+t.topic;by[k]=by[k]||{c:0,t:0};by[k].c+=t.correct;by[k].t+=t.total});
+  $('#tlist').innerHTML=Object.entries(by).map(([k,v])=>{const p=Math.round(v.c/v.t*100);return `<div class="item"><span>${esc(k)}</span><b style="color:${p>=70?'var(--ok)':'var(--bad)'}">${p}% ${p>=70?'✅':'🔁'}</b></div>`}).join('')||'<p class="mut">No tests yet.</p>'}
+let qlist=[],qr=0,qw=0,marked={};
+async function gen(){const b=$('#qg');b.textContent='Generating...';b.disabled=true;
+  const r=await api('/generate',{method:'POST',body:JSON.stringify({subject:$('#subj').value,topic:$('#topic').value,count:+$('#qn').value,difficulty:$('#qd').value})});
+  b.textContent='Generate questions';b.disabled=false;if(r.error)return alert(r.error);qlist=r.questions||[];qr=qw=0;marked={};renderQ()}
+function renderQ(){$('#qs').innerHTML=qlist.map((x,i)=>`<div class="item" id="q${i}" style="display:block"><b>${i+1}. ${esc(x.question)}</b>
+  <div id="a${i}" class="mut" style="display:none;margin:6px 0">Answer: ${esc(x.answer)}<br>${esc(x.solution)}</div>
+  <div class="row"><button class="b g" onclick="$('#a${i}').style.display='block'">Answer</button><button class="b ok" onclick="mark(${i},1)">✔</button><button class="b bad" onclick="mark(${i},0)">✘</button></div></div>`).join('')
+  +(qlist.length?'<p class="mut" id="qsum"></p><button class="b" onclick="finishQ()">Save score</button>':'')}
+async function mark(i,ok){if(i in marked)return;marked[i]=ok;ok?qr++:qw++;$('#q'+i).style.opacity=.5;$('#qsum').textContent=`Right ${qr} · Wrong ${qw}`;
+  if(!ok)await api('/notes',{method:'POST',body:JSON.stringify({type:'mistake',text:qlist[i].question+' → '+qlist[i].answer,subject:$('#subj').value,topic:$('#topic').value,date:today()})})}
+async function finishQ(){if(!(qr+qw))return alert('Mark at least one question');$('#tt').value=qr+qw;$('#tc').value=qr;await saveTest();qlist=[];$('#qs').innerHTML=''}
+// ---------- Admin ----------
+async function login(){localStorage.admin=$('#ap').value;if((await api('/admin/check')).error){alert('Wrong password');localStorage.admin=''}renderAdmin()}
+async function renderAdmin(){
+  if(!localStorage.admin||(await api('/admin/check')).error){$('#admin').innerHTML='<div class="card"><h3>🔒 Admin login</h3><input id="ap" type="password" placeholder="Admin password"><button class="b" onclick="login()">Login</button></div>';return}
+  const by={};all.forEach(s=>by[s.subject]=(by[s.subject]||0)+s.minutes);
+  $('#admin').innerHTML=`<div class="card"><h3>📊 Stats</h3><p>Total <b>${(all.reduce((a,s)=>a+s.minutes,0)/60).toFixed(1)} h</b> · ${all.length} sessions</p>${Object.entries(by).map(([k,v])=>`<div class="item"><span>${esc(k)}</span><b>${v} min</b></div>`).join('')}</div>
+  <div class="card"><h3>🎯 Goals</h3><div class="row"><label class="mut">Daily (min)<input id="g1" type="number" value="${settings.dailyGoal||120}"></label><label class="mut">Total (hours)<input id="g2" type="number" value="${settings.totalGoalHours||200}"></label></div><button class="b" onclick="saveGoals()">Save goals</button></div>
+  <div class="card"><h3>📚 Subjects & topics</h3>${subs.map(s=>`<div class="item"><span><b>${esc(s.name)}</b><br><span class="mut">${s.topics.map(esc).join(', ')}</span></span><span><button class="x ok" onclick="addTopic('${s._id}')">+topic</button> <button class="x" onclick="delSub('${s._id}')">✕</button></span></div>`).join('')}
+    <div class="row"><input id="ns" placeholder="New subject"><button class="b" onclick="addSub()">Add</button></div></div>
+  <div class="card"><h3>🗑 Reset data</h3><button class="b g" onclick="resetData('sessions')">Reset study time</button><button class="b g" onclick="resetData('notes')">Reset notes</button><button class="b g" onclick="resetData('tests')">Reset test results</button><button class="b bad" onclick="resetData('all')">Reset EVERYTHING</button></div>
+  <div class="card"><h3>Recent sessions</h3>${all.slice(0,50).map(s=>`<div class="item"><span>${s.date} · ${esc(s.subject)} – ${esc(s.topic)}</span><span>${s.minutes}m <button class="x" onclick="delSes('${s._id}')">✕</button></span></div>`).join('')}</div>
+  <button class="b g" onclick="localStorage.admin='';renderAdmin()">Logout</button>`;
+}
+async function saveGoals(){await api('/settings',{method:'PUT',body:JSON.stringify({dailyGoal:$('#g1').value,totalGoalHours:$('#g2').value})});load()}
+async function resetData(w){if(confirm('Delete '+w+' data? This cannot be undone.')){await api('/reset/'+w,{method:'POST'});load()}}
+async function addSub(){if($('#ns').value)await api('/subjects',{method:'POST',body:JSON.stringify({name:$('#ns').value})});load()}
+async function addTopic(id){const t=prompt('Topic name');if(t)await api(`/subjects/${id}/topics`,{method:'POST',body:JSON.stringify({topic:t})});load()}
+async function delSub(id){if(confirm('Delete subject?')){await api('/subjects/'+id,{method:'DELETE'});load()}}
+async function delSes(id){await api('/sessions/'+id,{method:'DELETE'});load()}
+draw();load();
+</script></body></html>
